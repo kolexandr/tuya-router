@@ -26,7 +26,7 @@ int main(){
 			continue;
 		}
 		printf("%u\n", metrics.uptime.time);
-		printf("%u %u\n", metrics.ram_memory.total_ram, metrics.ram_memory.free_ram);
+		printf("% " PRIu64 "%" PRIu64 "\n", metrics.ram_memory.total_ram, metrics.ram_memory.free_ram);
 		sleep(5);
 	}
 

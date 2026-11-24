@@ -3,6 +3,8 @@
 #include <libubox/blobmsg.h>
 #include <stdint.h>
 #include <stdlib.h>
+//clean
+#include <inttypes.h>
 
 #include "ubus_utils.h"
 #include "log_utils.h"
@@ -75,6 +77,7 @@ static void callback_memory(struct ubus_request *req, int type, struct blob_attr
 	
 	if (!msg){
 		log_error_m("Empty ubus context metrics passed");
+		return;
 	}
 	
 	struct memory_info *memory_info = req->priv;
@@ -86,8 +89,8 @@ static void callback_memory(struct ubus_request *req, int type, struct blob_attr
 
 	if(general_memory_tb[GENERAL_MEMORY]){
 		log_info_m("Received general memory");
-		// clean
-		printf("%u", blobmsg_get_u64(general_memory_tb[GENERAL_MEMORY_MAX]));
+	} else {
+		return;
 	}
 
 	struct blob_attr *specific_memory_tb[MEMORY_MAX] = {0};
@@ -97,11 +100,21 @@ static void callback_memory(struct ubus_request *req, int type, struct blob_attr
 
 	if (specific_memory_tb[TOTAL_MEMORY] && specific_memory_tb[FREE_MEMORY]){
 		log_info_m("Received total memory and free memory");
-		memory_info->total_ram = blobmsg_get_u64(specific_memory_tb[TOTAL_MEMORY]);
-		memory_info->free_ram = blobmsg_get_u64(specific_memory_tb[FREE_MEMORY]);
+		int64_t total = blobmsg_get_u64(specific_memory_tb[TOTAL_MEMORY]);
+		uint64_t free_mem = blobmsg_get_u64(specific_memory_tb[FREE_MEMORY]);
+
+		printf("RAW TOTAL: %" PRIu64 "\n", total);
+		printf("RAW FREE: %" PRIu64 "\n", free_mem);
+
+		memory_info->total_ram = total;
+		memory_info->free_ram = free_mem;
 	} else {
 		log_error_m("Unable to get memory");
 	}
+}
+
+static void callback_network_interface(){
+	
 }
 
 
