@@ -15,7 +15,6 @@ struct network_interface{
     struct network_interface *next;
 };
 
-void print_interfaces(struct network_interface *interface);
 
 int get_network_interfaces(struct network_interface **n_interface);
 

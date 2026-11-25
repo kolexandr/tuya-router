@@ -1,4 +1,5 @@
 #include <libubus.h>
+#include <libubox/blobmsg.h>
 
 #include "system_time.h"
 #include "ram_memory.h"
@@ -6,6 +7,55 @@
 
 #ifndef UBUS_UTILS_H
 #define UBUS_UTILS_H
+
+enum {
+	UPTIME,
+	UPTIME_MAX
+};
+
+enum {
+	GENERAL_MEMORY,
+	GENERAL_MEMORY_MAX
+};
+
+enum {
+	TOTAL_MEMORY,
+	FREE_MEMORY,
+	MEMORY_MAX
+};
+
+enum {
+    STATISTICS,
+    STATISTICS_MAX
+};
+
+enum {
+    RX_BYTES,
+    TX_BYTES,
+    BYTES_MAX
+};
+
+static const struct blobmsg_policy statistics_response_policy[] = {
+    [STATISTICS] = {.name = "statistics", .type = BLOBMSG_TYPE_TABLE},
+};
+
+static const struct blobmsg_policy bytes_response_policy[] = {
+    [RX_BYTES] = {.name = "rx_bytes", .type = BLOBMSG_TYPE_INT64}, 
+    [TX_BYTES] = {.name = "tx_bytes", .type = BLOBMSG_TYPE_INT64}
+};
+
+static const struct blobmsg_policy time_response_policy[] = {
+	[UPTIME] = {.name = "uptime", .type = BLOBMSG_TYPE_INT32},
+};
+
+static const struct blobmsg_policy general_memory_response_policy[] = {
+	[GENERAL_MEMORY] = {.name = "memory", .type = BLOBMSG_TYPE_TABLE},
+};
+
+static const struct blobmsg_policy memory_response_policy[] = {
+	[TOTAL_MEMORY] = {.name = "total", .type = BLOBMSG_TYPE_INT64},
+	[FREE_MEMORY] = {.name = "free", .type = BLOBMSG_TYPE_INT64},
+};
 
 struct ubus_context *configure_ubus();
 
