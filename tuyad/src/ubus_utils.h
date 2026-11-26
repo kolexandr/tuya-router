@@ -35,6 +35,37 @@ enum {
     BYTES_MAX
 };
 
+enum {
+	IPV4_ADDRESS,
+	DEVICE_NAME,
+	DEVICE_INFO_MAX,
+};
+
+enum {
+	ADDRESS,
+	NETMASK,
+	ADDRESS_MAX
+};
+
+enum {
+	INTERFACE,
+	INTERFACE_MAX
+};
+
+static const struct blobmsg_policy interface_response_policy[] = {
+	[INTERFACE] = {.name = "interface", .type = BLOBMSG_TYPE_ARRAY},
+};
+
+static const struct blobmsg_policy device_info_response_policy[] = {
+	[DEVICE_NAME] = {.name = "l3_device", .type = BLOBMSG_TYPE_STRING},
+	[IPV4_ADDRESS] = {.name = "ipv4-address", .type = BLOBMSG_TYPE_ARRAY},
+};
+
+static const struct blobmsg_policy address_response_policy[] = {
+	[ADDRESS] = {.name = "address", .type = BLOBMSG_TYPE_STRING},
+	[NETMASK] = {.name = "mask", .type = BLOBMSG_TYPE_INT8},
+};
+
 static const struct blobmsg_policy statistics_response_policy[] = {
     [STATISTICS] = {.name = "statistics", .type = BLOBMSG_TYPE_TABLE},
 };
@@ -63,6 +94,6 @@ int ubus_get_uptime(struct ubus_context *ctx, struct system_time *system_time);
 
 int ubus_get_memory(struct ubus_context *ctx, struct memory_info *memory_info);
 
-int ubus_get_network_interfaces(struct ubus_context *ctx, struct network_interface *network_interface);
+int ubus_get_network_interfaces(struct ubus_context *ctx, struct network_interface **network_interface);
 
 #endif

@@ -38,11 +38,11 @@ int collect_metrics(struct ubus_context *ctx, struct metrics *metrics){
         return 1;
     }
     log_debug_m("Memory info was collected succesfully");
-    // if (get_network_interfaces(&metrics->interfaces) != 0){
-    //     log_error_m("Failed to collect network interfaces");
-    //     return 1;
-    // }
-    // log_debug_m("Network interfaces was collected succesfully");
+    if (ubus_get_network_interfaces(ctx, &metrics->interfaces) != 0){
+        log_error_m("Failed to collect network interfaces");
+        return 1;
+    }
+    log_debug_m("Network interfaces was collected succesfully");
     return 0;
 }
 

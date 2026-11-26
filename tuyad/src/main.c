@@ -27,6 +27,13 @@ int main(){
 		}
 		printf("%u\n", metrics.uptime.time);
 		printf("% " PRIu64 "%" PRIu64 "\n", metrics.ram_memory.total_ram, metrics.ram_memory.free_ram);
+		while (metrics.interfaces != NULL){
+			printf("%s\n", metrics.interfaces->name);
+			printf("%"PRIu64 "\n", metrics.interfaces->received_data_amount);
+			printf("%"PRIu64 "\n", metrics.interfaces->transmitted_data_amount);
+			metrics.interfaces = metrics.interfaces->next;
+		}
+		free_metrics(&metrics);
 		sleep(5);
 	}
 

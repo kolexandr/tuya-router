@@ -75,11 +75,11 @@ static void callback_memory(struct ubus_request *req, int type, struct blob_attr
 
 	if (specific_memory_tb[TOTAL_MEMORY] && specific_memory_tb[FREE_MEMORY]){
 		log_info_m("Received total memory and free memory");
-		int64_t total = blobmsg_get_u64(specific_memory_tb[TOTAL_MEMORY]);
+		uint64_t total = blobmsg_get_u64(specific_memory_tb[TOTAL_MEMORY]);
 		uint64_t free_mem = blobmsg_get_u64(specific_memory_tb[FREE_MEMORY]);
 
-		printf("RAW TOTAL: %" PRIu64 "\n", total);
-		printf("RAW FREE: %" PRIu64 "\n", free_mem);
+		// printf("RAW TOTAL: %" PRIu64 "\n", total);
+		// printf("RAW FREE: %" PRIu64 "\n", free_mem);
 
 		memory_info->total_ram = total;
 		memory_info->free_ram = free_mem;
@@ -88,8 +88,13 @@ static void callback_memory(struct ubus_request *req, int type, struct blob_attr
 	}
 }
 
-static void callback_network_interface(struct ubus_request *req, int type, struct blob_attr *msg){
+static void callback_network_device(struct ubus_request *req, int type, struct blob_attr *msg){
 	// TODO We will need to call two callbacks and traverse the list each time, fix it 
+	if (!req || !req->priv || !msg){
+		log_error_m("Invalid arguments passed to network cb");
+		return;
+	}
+	
 	struct blob_attr *device;
 	int rem;
 	struct network_interface *head = NULL;
@@ -101,16 +106,17 @@ static void callback_network_interface(struct ubus_request *req, int type, struc
 		return;
 	}
 
+	// maybe blobmsg
 	blob_for_each_attr(device, msg, rem){
 		// use char *name
-		char name[IFNAMSIZ];
+		const char *name;
 		// char ip[INET_ADDRSTRLEN], netmask[INET_ADDRSTRLEN];
 		uint64_t rx_bytes, tx_bytes;
 		if (blobmsg_type(device) != BLOBMSG_TYPE_TABLE){
 			continue;
 		}
-		strcpy(name, blobmsg_name(device));
-		if (name == NULL) continue;
+		name = blobmsg_name(device);
+		if (name == NULL || strcasecmp(name, "lo") == 0 || name[0] == '\0') continue;
 		struct blob_attr *interfaces_statistics[STATISTICS_MAX] = {0};
 		blobmsg_parse(statistics_response_policy, STATISTICS_MAX, interfaces_statistics, blobmsg_data(device), blobmsg_data_len(device));
 		
@@ -134,7 +140,7 @@ static void callback_network_interface(struct ubus_request *req, int type, struc
 			log_error_m("Failed to calloc for new interface");
 			goto cleanup_network_cb;
 		}
-		strcpy(new_interface->name, name);
+		snprintf(new_interface->name, sizeof(new_interface->name), "%s", name);
 		new_interface->received_data_amount = rx_bytes;
 		new_interface->transmitted_data_amount = tx_bytes;
 
@@ -147,25 +153,53 @@ static void callback_network_interface(struct ubus_request *req, int type, struc
 		}
 	}
 
-
 	if (head == NULL){
 		log_error_m("Failed to collect any interfaces");
 		return; 
 	}
 
-	if (*req_interface == NULL){
-		*req_interface = head;
-	} else {
-		(*req_interface)->next = head;
-	}
+	*req_interface = head;
 	return;
 
 cleanup_network_cb:
 	free_network_interface(head);
 }
 
+static void callback_network_address(struct ubus_request *req, int type, struct blob_attr *msg){
+	if (!req || !req->priv || !msg){
+		log_error_m("Invalid arguments passed to network address cb");
+		return;
+	}
+	// char *ip, *mask, *name;
+	// int rem;
 
-static int ubus_get_one(struct ubus_context *ctx, char *process, char *method, ubus_data_handler_t callback,void *data){
+	struct network_interface *network_interface = req->priv;
+
+	struct blob_attr *interface_tb[INTERFACE_MAX] = {0};
+	blobmsg_parse(interface_response_policy, INTERFACE_MAX, interface_tb, blob_data(msg), blob_len(msg));
+
+	if (interface_tb[INTERFACE]){
+		log_debug_m("Received list of interfaces");
+	} else {
+		log_error_m("Failed to collect list of interfaces");
+		return;
+	}
+
+	struct blob_attr *current = {0};
+
+	for (struct network_interface *next_interface = network_interface; next_interface != NULL; next_interface = next_interface->next){
+		struct blob_attr *device[DEVICE_INFO_MAX] = {0};
+		char *ip, *mask, *name;
+		int rem;
+		blobmsg_for_each_attr(current, interface_tb[INTERFACE], rem){
+			blobmsg_parse(device_info_response_policy, DEVICE_INFO_MAX, device, blobmsg_data(current), blobmsg_len(current));
+			name = blobmsg_get_string(device[DEVICE_NAME]);
+		}
+	}
+}
+
+
+static int ubus_get_one(struct ubus_context *ctx, char *process, char *method, ubus_data_handler_t callback, void *data){
 	if (!ctx || !process || !method || !callback || !data){
 		log_error_m("Null values passed to ubus_get_one");
 		return -1;
@@ -179,7 +213,7 @@ static int ubus_get_one(struct ubus_context *ctx, char *process, char *method, u
 		return 1;
 	}
 	
-	int invoke = ubus_invoke(ctx, id, method, NULL, callback, data, 3000);
+	int invoke = ubus_invoke(ctx, id, method, NULL, callback, data, 5000);
 	if (invoke != UBUS_STATUS_OK){
 		// fprintf(stderr, "Couldn't invoke the object: %s\n", ubus_strerror(invoke));
 		log_error_m("Couldn't invoke info object");
@@ -233,15 +267,21 @@ int ubus_get_network_interfaces(struct ubus_context *ctx, struct network_interfa
 	if (network_interface == NULL || ctx == NULL){
 		return -1;
 	}
-	struct network_interface *tail = *network_interface;
-	while (tail->next != NULL){
-		tail = tail->next;
-	}
 
-	if (ubus_get_one(ctx, "network.device", "status", callback_network_interface, network_interface) != 0){
+	struct network_interface *head;
+	// struct network_interface *tail = *network_interface;
+	// while (tail->next != NULL){
+	// 	tail = tail->next;
+	// }
+
+	if (ubus_get_one(ctx, "network.device", "status", callback_network_device, head) != 0){
 		log_error_m("Failed to collect info of network interfaces");
 		return 1;
 	}
+
+	free_network_interface(network_interface);
+	*network_interface = head;
+
 
 	// if (ubus_get_one(ctx, ))
 }
