@@ -6,10 +6,13 @@ PKG_VERSION := 1.0.0
 
 include $(INCLUDE_DIR)/package.mk
 
+TARGET_CFLAGS += -I$(STAGING_DIR)/usr/include/tuya
+TARGET_LDFLAGS += -llink_core - 
+
 define Package/tuyad
 	CATEGORY:=Daemon
 	TITLE:=tuyad
-	DEPENDS:=+libubus 
+	DEPENDS:=+libubus +libm +libtuya-iot-core-sdk
 endef
 # +cJSON
 

@@ -26,14 +26,17 @@ int main(){
 			sleep(5);
 			continue;
 		}
+
+		struct network_interface *tmp_ptr = metrics.interfaces;
 		printf("%u\n", metrics.uptime.time);
-		printf("% " PRIu64 "%\n" PRIu64 "\n\n", metrics.ram_memory.total_ram, metrics.ram_memory.free_ram);
-		while (metrics.interfaces != NULL){
-			printf("%s\n", metrics.interfaces->name);
-			printf("%"PRIu64 "\n", metrics.interfaces->received_data_amount);
-			printf("%"PRIu64 "\n", metrics.interfaces->transmitted_data_amount);
-			printf("%s\n%"PRIu32 "\n\n" , metrics.interfaces->ip, metrics.interfaces->netmask);
-			metrics.interfaces = metrics.interfaces->next;
+		printf("Total ram memory: %" PRIu64 "\n\nFree ram memory: %" PRIu64 "\n\n", metrics.ram_memory.total_ram, metrics.ram_memory.free_ram);
+		printf("CPU usage: %f\n", metrics.cpu_usage.cpu_percentage);
+		while (tmp_ptr != NULL){
+			printf("Interface name: %s\n", tmp_ptr->name);
+			printf("Interface rx_bytes: %"PRIu64 "\n", tmp_ptr->received_data_amount);
+			printf("Interface tx_bytes: %"PRIu64 "\n", tmp_ptr->transmitted_data_amount);
+			printf("Interface ip addr: %s\n Interface netmask: %"PRIu32 "\n\n" , tmp_ptr->ip, tmp_ptr->netmask);
+			tmp_ptr = tmp_ptr->next;
 		}
 		free_metrics(&metrics);
 		sleep(5);

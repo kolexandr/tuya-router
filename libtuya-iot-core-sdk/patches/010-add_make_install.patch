@@ -1,0 +1,24 @@
+Index: libtuya-iot-core-sdk-1.0.0/CMakeLists.txt
+===================================================================
+--- libtuya-iot-core-sdk-1.0.0.orig/CMakeLists.txt
++++ libtuya-iot-core-sdk-1.0.0/CMakeLists.txt
+@@ -73,6 +73,19 @@ add_subdirectory( src )
+ add_subdirectory( examples )
+ 
+ 
++install(TARGETS link_core middleware_implementation utils_modules platform_port
++	ARCHIVE DESTINATION lib
++	LIBRARY DESTINATION lib)
++
++install(DIRECTORY
++	${CMAKE_CURRENT_LIST_DIR}/include/
++	${CMAKE_CURRENT_LIST_DIR}/interface/
++	DESTINATION include/tuya)
++
++install(DIRECTORY ${CMAKE_CURRENT_LIST_DIR}/utils/
++	DESTINATION include/tuya
++	FILES_MATCHING PATTERN "*.h")
++
+ message(STATUS "------------------------------------------------------------" )
+ message(STATUS "[Link SDK] Configuration summary."                            )
+ message(STATUS "------------------------------------------------------------ ")
