@@ -63,7 +63,7 @@ static const struct blobmsg_policy device_info_response_policy[] = {
 
 static const struct blobmsg_policy address_response_policy[] = {
 	[ADDRESS] = {.name = "address", .type = BLOBMSG_TYPE_STRING},
-	[NETMASK] = {.name = "mask", .type = BLOBMSG_TYPE_INT8},
+	[NETMASK] = {.name = "mask", .type = BLOBMSG_TYPE_INT32},
 };
 
 static const struct blobmsg_policy statistics_response_policy[] = {
