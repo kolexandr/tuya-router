@@ -6,11 +6,13 @@
 #include "log_utils.h"
 #include "ubus_utils.h"
 #include "metrics.h"
+#include "payload.h"
 
 
 int main(){
 	struct ubus_context *ctx;
 	struct metrics metrics = {0};
+	char *payload;
 
 	ctx = configure_ubus();
 	if (ctx == NULL){
@@ -38,6 +40,15 @@ int main(){
 			printf("Interface ip addr: %s\n Interface netmask: %"PRIu32 "\n\n" , tmp_ptr->ip, tmp_ptr->netmask);
 			tmp_ptr = tmp_ptr->next;
 		}
+
+		payload = metrics_to_payload(&metrics);
+		if (payload != NULL){
+			puts(payload);
+			free(payload);
+		} else {
+			log_error_m("Failed to generate payload");
+		}
+		
 		free_metrics(&metrics);
 		sleep(5);
 	}

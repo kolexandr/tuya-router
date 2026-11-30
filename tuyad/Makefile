@@ -7,14 +7,13 @@ PKG_VERSION := 1.0.0
 include $(INCLUDE_DIR)/package.mk
 
 TARGET_CFLAGS += -I$(STAGING_DIR)/usr/include/tuya
-TARGET_LDFLAGS += -llink_core - 
+# TARGET_LDFLAGS += -llink_core
 
 define Package/tuyad
 	CATEGORY:=Daemon
 	TITLE:=tuyad
-	DEPENDS:=+libubus +libm +libtuya-iot-core-sdk
+	DEPENDS:=+libubus +libm +libjson-c +libtuya-iot-core-sdk
 endef
-# +cJSON
 
 define Package/tuyad/description
 	Daemon for sending metrics to Tuya's cloud

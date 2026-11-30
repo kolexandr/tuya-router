@@ -30,9 +30,9 @@ endef
 define Build/InstallDev
 	$(INSTALL_DIR) $(1)/usr/lib $(1)/usr/include/tuya
 	$(CP) $(PKG_BUILD_DIR)/build/lib/*.so $(1)/usr/lib/
-# 	$(CP) $(PKG_BUILD_DIR)/include/* $(1)/usr/include/tuya/
-#	$(CP) $(PKG_BUILD_DIR)/interface/* $(1)/usr/include/tuya/
-# 	$(CP) $(PKG_BUILD_DIR)/utils/*.h $(1)/usr/include/tuya/
+	$(CP) $(PKG_BUILD_DIR)/include/* $(1)/usr/include/tuya/
+	$(CP) $(PKG_BUILD_DIR)/interface/* $(1)/usr/include/tuya/
+	$(CP) $(PKG_BUILD_DIR)/utils/*.h $(1)/usr/include/tuya/
 endef
 
 define Package/libtuya-iot-core-sdk/install
