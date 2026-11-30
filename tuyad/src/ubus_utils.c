@@ -18,7 +18,6 @@
 struct ubus_context *configure_ubus(){
     struct ubus_context *ctx = ubus_connect(NULL);
     if (!ctx){
-        log_critical_m("Unable to configure ubus\n");
         return NULL;
     }
 	return ctx;

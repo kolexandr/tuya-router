@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <libubus.h>
 #include <stdlib.h>
+#include <uci.h>
 
 #include "signal_utils.h"
 #include "log_utils.h"
@@ -10,12 +11,20 @@
 
 
 int main(){
-	struct ubus_context *ctx;
+	struct ubus_context *ubus_ctx;
 	struct metrics metrics = {0};
+	struct uci_context *uci_ctx;
 	char *payload;
 
-	ctx = configure_ubus();
-	if (ctx == NULL){
+	ubus_ctx = configure_ubus();
+	if (ubus_ctx == NULL){
+		log_critical_m("Failed to connect ubus");
+		exit(EXIT_FAILURE);
+	}
+
+	uci_ctx = uci_alloc_context();
+	if (uci_ctx == NULL){
+		log_critical_m("Failed to allocate UCI context");
 		exit(EXIT_FAILURE);
 	}
 
@@ -23,7 +32,7 @@ int main(){
 	configure_signals();
 
 	while(!is_interrupted()){
-		if (collect_metrics(ctx, &metrics) !=0 ){
+		if (collect_metrics(ubus_ctx, &metrics) !=0 ){
 			log_error_m("Failed to collect metrics");
 			sleep(5);
 			continue;
@@ -54,7 +63,8 @@ int main(){
 	}
 
 	log_info_m("Safe shutdown, releasing memory, freeing ubus");
-	ubus_free(ctx);
-	
+	ubus_free(ubus_ctx);
+	uci_free_context(uci_ctx);
+
 	return 0;
 }
