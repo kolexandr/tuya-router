@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <time.h>
+#include <uci.h>
 #include "tuyalink_core.h"
 #include "tuya_error_code.h"
 #include "tuya_log.h"
@@ -10,7 +11,7 @@
 #include "signal_utils.h"
 #include "payload.h"
 #include "log_utils.h"
-
+#include "uci_utils.h"
 
 #include <syslog.h>
 
@@ -85,21 +86,21 @@ static void tuya_syslog_callback_custom(log_Event *event){
     syslog(priority, "%s:%d: %s", event->file, event->line, message);
 }
 
-int logging_tuya(struct arguments *config){
-    if (config->daemon != 1){
-        log_set_quiet(false);
-        log_set_level(SDK_DEBUG);
-        return 0;
-    }
+// int logging_tuya(struct arguments *credentials_tuya){
+//     if (credentials_tuya->daemon != 1){
+//         log_set_quiet(false);
+//         log_set_level(SDK_DEBUG);
+//         return 0;
+//     }
 
-    if (log_add_callback(tuya_syslog_callback_custom, NULL, LOG_DEBUG) != 0){
-        log_error_m("Failed to make logging for Tuya");
-        return 1;
-    }
+//     if (log_add_callback(tuya_syslog_callback_custom, NULL, LOG_DEBUG) != 0){
+//         log_error_m("Failed to make logging for Tuya");
+//         return 1;
+//     }
 
-    log_set_quiet(true);
-    return 0;
-}
+//     log_set_quiet(true);
+//     return 0;
+// }
 
 void wait_tuya(tuya_mqtt_context_t *client, unsigned int seconds){
     struct timespec start, now;
@@ -153,16 +154,16 @@ cleanup_on_messages:
     free_action_tuya(action_code);
 }
 
-int send_data_tuya(tuya_mqtt_context_t *client, char *payload, struct arguments *arguments){
-    if (client == NULL || payload == NULL){
+int send_data_tuya(tuya_mqtt_context_t *client, char *payload, struct credentials_tuya *credentials){
+    if (client == NULL || payload == NULL || credentials == NULL ){
         return -1;
     }
-    return tuyalink_thing_property_report(client, arguments->i , payload);
+    return tuyalink_thing_property_report(client, credentials->DeviceID, payload);
 }
 
 
 
-tuya_mqtt_context_t *establish_connection(struct arguments *arguments){
+tuya_mqtt_context_t *establish_connection(struct credentials_tuya *credentials){
     int ret = OPRT_OK;
     tuya_mqtt_context_t *client = &client_instance;
 
@@ -171,8 +172,8 @@ tuya_mqtt_context_t *establish_connection(struct arguments *arguments){
         .port = 8883,
         .cacert = tuya_cacert_pem,
         .cacert_len = sizeof(tuya_cacert_pem),
-        .device_id = arguments->i,
-        .device_secret = arguments->s,
+        .device_id = credentials->DeviceID,
+        .device_secret = credentials->DeviceSecret,
         .keepalive = 100,
         .timeout_ms = 2000,
         .on_connected = on_connect,
