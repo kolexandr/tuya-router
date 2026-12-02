@@ -20,78 +20,93 @@ int main(){
 	struct credentials_tuya *credentials;
 	struct metrics metrics = {0};
 	char *payload;
+	int result = EXIT_SUCCESS;
+
+	configure_log();
+	log_debug_m("Logging was configured");
+
 
 	ubus_ctx = configure_ubus();
 	if (ubus_ctx == NULL){
 		log_critical_m("Failed to connect ubus");
-		exit(EXIT_FAILURE);
+		result = EXIT_FAILURE;
+		goto cleanup;
 	}
+	log_debug_m("Ubus context was configured");
 
-
-	// if something fails, we need to close ubus or uci
 	uci_ctx = uci_alloc_context();
 	if (uci_ctx == NULL){
 		log_critical_m("Failed to allocate UCI context");
-		exit(EXIT_FAILURE);
+		result = EXIT_FAILURE;
+		goto cleanup;
 	}
+	log_debug_m("Uci context was configured");
 
 	credentials = configure_credentials(uci_ctx);
 	if (credentials == NULL){
 		log_critical_m("Failed to configure credentials from /etc/config");
-		exit(EXIT_FAILURE);
+		result = EXIT_FAILURE;
+		goto cleanup;
 	}
+	log_info_m("Credentials for tuya were collected");
 
 	tuya_ctx = establish_connection(credentials);
 	if (tuya_ctx == NULL){
 		log_critical_m("Failed to establish connection with Tuya");
+		result = EXIT_FAILURE;
+		goto cleanup;
 	}
-
-	configure_log();
-
-	//check if configured
-	configure_signals();
+	log_info_m("Connection with Tuya was established");
+	
+	if (configure_signals() != 0){
+		log_critical_m("Failed to configure signals");
+		result = EXIT_FAILURE;
+		goto cleanup;
+	}
+	log_debug_m("Signals were configured");
 
 	while(!is_interrupted()){
 		if (collect_metrics(ubus_ctx, &metrics) !=0 ){
 			log_error_m("Failed to collect metrics");
-			// sleep(5);
 			wait_tuya(tuya_ctx, 5);
 			continue;
 		}
-
-		// struct network_interface *tmp_ptr = metrics.interfaces;
-		// printf("%u\n", metrics.uptime.time);
-		// printf("Total ram memory: %" PRIu64 "\n\nFree ram memory: %" PRIu64 "\n\n", metrics.ram_memory.total_ram, metrics.ram_memory.free_ram);
-		// printf("CPU usage: %f\n", metrics.cpu_usage.cpu_percentage);
-		// while (tmp_ptr != NULL){
-		// 	printf("Interface name: %s\n", tmp_ptr->name);
-		// 	printf("Interface rx_bytes: %"PRIu64 "\n", tmp_ptr->received_data_amount);
-		// 	printf("Interface tx_bytes: %"PRIu64 "\n", tmp_ptr->transmitted_data_amount);
-		// 	printf("Interface ip addr: %s\n Interface netmask: %"PRIu32 "\n\n" , tmp_ptr->ip, tmp_ptr->netmask);
-		// 	tmp_ptr = tmp_ptr->next;
-		// }
+		log_info_m("Metrics were collected successfully");
 
 		payload = metrics_to_payload(&metrics);
-		if (payload != NULL){
-			puts(payload);
-			free(payload);
-		} else {
+		if (payload == NULL){
 			log_error_m("Failed to generate payload");
+			wait_tuya(tuya_ctx, 5);
 		}
 
 		send_data_tuya(tuya_ctx, payload, credentials);
 		
 		free_metrics(&metrics);
+		free_payload(payload);
 		wait_tuya(tuya_ctx, 5);
-		// sleep(5);
 	}
 
 	log_info_m("Safe shutdown, releasing memory and services");
 
-	disconnect_tuya(tuya_ctx);
-	free(credentials);
-	ubus_free(ubus_ctx);
-	uci_free_context(uci_ctx);
+cleanup:
 
-	return 0;
+	if (tuya_ctx){
+		disconnect_tuya(tuya_ctx);
+	}
+	
+	if (credentials){
+		free(credentials);
+	}
+
+	if (ubus_ctx){
+		ubus_free(ubus_ctx);
+	}
+	
+	if (uci_ctx){
+		uci_free_context(uci_ctx);
+	}
+
+	close_log();
+
+	return result;
 }

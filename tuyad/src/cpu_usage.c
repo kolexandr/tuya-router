@@ -1,7 +1,6 @@
 #include <stdio.h>
 #include <inttypes.h>
 #include <unistd.h>
-#include <math.h>
 #include <log_utils.h>
 #include <string.h>
 
@@ -73,7 +72,7 @@ double calculate_usage(struct cpu_time *previous, struct cpu_time *current, stru
     uint64_t idle_delta = (current->idle + current->iowait) - (previous->idle + previous->iowait);
 
     double cpu_percentage = 100 * (double)(total_delta - idle_delta) / (double) total_delta;
-    cpu_percentage = round(cpu_percentage * 100) / 100;
+    // cpu_percentage = round(cpu_percentage * 100) / 100;
     cpu_usage->cpu_percentage = cpu_percentage;
     return 0;
 }

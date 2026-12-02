@@ -26,6 +26,7 @@
 
 char *find_action_tuya(char *data){
     json_object *json = json_object_new_string(data);
+    // json_new
 
     if (json == NULL){
         log_error_m("The object is not json | Action tuya");
@@ -49,7 +50,9 @@ char *find_action_tuya(char *data){
     }
     // before returning, cat to another string and free object, because it will free char * as well
 
-    char *response = strdup(action_string);
+    // char *response = strdup(action_string);
+    char *response;
+    snprintf(response, 100, "%s", action_string);
     // json_object_Delete(json);
     json_object_put(json);
     return response;

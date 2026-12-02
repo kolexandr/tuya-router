@@ -86,21 +86,20 @@ static void tuya_syslog_callback_custom(log_Event *event){
     syslog(priority, "%s:%d: %s", event->file, event->line, message);
 }
 
-// int logging_tuya(struct arguments *credentials_tuya){
-//     if (credentials_tuya->daemon != 1){
-//         log_set_quiet(false);
-//         log_set_level(SDK_DEBUG);
-//         return 0;
-//     }
+int logging_tuya(struct arguments *credentials_tuya){
+    // if (credentials_tuya->daemon != 1){
+    //     log_set_quiet(false);
+    //     log_set_level(SDK_DEBUG);
+    //  return 0;
+    
 
-//     if (log_add_callback(tuya_syslog_callback_custom, NULL, LOG_DEBUG) != 0){
-//         log_error_m("Failed to make logging for Tuya");
-//         return 1;
-//     }
+    if (log_add_callback(tuya_syslog_callback_custom, NULL, LOG_DEBUG) != 0){
+        return 1;
+    }
 
-//     log_set_quiet(true);
-//     return 0;
-// }
+    log_set_quiet(true);
+    return 0;
+}
 
 void wait_tuya(tuya_mqtt_context_t *client, unsigned int seconds){
     struct timespec start, now;
@@ -164,6 +163,12 @@ int send_data_tuya(tuya_mqtt_context_t *client, char *payload, struct credential
 
 
 tuya_mqtt_context_t *establish_connection(struct credentials_tuya *credentials){
+    if (logging_tuya(credentials) != 0){
+        log_error_m("Failed to configure logging for Tuya SDK");
+        return NULL;
+    }
+
+
     int ret = OPRT_OK;
     tuya_mqtt_context_t *client = &client_instance;
 

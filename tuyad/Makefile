@@ -11,7 +11,7 @@ TARGET_CFLAGS += -I$(STAGING_DIR)/usr/include/tuya
 define Package/tuyad
 	CATEGORY:=Daemon
 	TITLE:=tuyad
-	DEPENDS:=+libubus +libm +libjson-c +libtuya-iot-core-sdk +libuci
+	DEPENDS:=+libubus +libjson-c +libtuya-iot-core-sdk +libuci
 endef
 
 define Package/tuyad/description

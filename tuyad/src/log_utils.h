@@ -1,7 +1,7 @@
 #ifndef LOG_UTILS_H
 #define LOG_UTILS_H
 
-void configure_log();
+void configure_log(void);
 
 void log_error_m(char *msg);
 
@@ -15,6 +15,6 @@ void log_warn_m(char *msg);
 
 void log_critical_m(char *msg);
 
-void close_log();
+void close_log(void);
 
 #endif

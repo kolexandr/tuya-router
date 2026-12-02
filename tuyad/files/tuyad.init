@@ -4,17 +4,11 @@ USE_PROCD=1
 
 start_service(){
     local enabled
-    local ProductID_v
-    local DeviceID_v
-    local DeviceSecret_v
-
+    
     config_load 'tuyad'
-    config_get ProductID_v tuyad_sct 'ProductID' '0'
-    config_get DeviceID_v tuyad_sct 'DeviceID' '0'
-    config_get DeviceSecret_v tuyad_sct 'DeviceSecret' '0'
-    config_get enabled tuyad_sct 'enabled' '0'
+    config_get enabled tuyad_sct 'enable' '0'
 
-    if [ "$enabled" -eq 1]; then
+    if [ "$enabled" -eq 1 ]; then
         procd_open_instance
         procd_set_param command /usr/bin/tuyad
         procd_set_param pidfile /var/run/tuyad.pid

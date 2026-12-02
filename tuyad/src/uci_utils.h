@@ -2,9 +2,9 @@
 #define UCI_UTILS_H
 
 struct credentials_tuya {
-    char *ProductID;
-    char *DeviceID;
-    char *DeviceSecret;
+    char ProductID[100];
+    char DeviceID[100];
+    char *DeviceSecret[100];
 };
 
 
