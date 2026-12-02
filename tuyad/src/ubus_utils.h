@@ -1,8 +1,7 @@
 #include <libubus.h>
 #include <libubox/blobmsg.h>
 
-#include "system_time.h"
-#include "ram_memory.h"
+#include "metrics.h"
 #include "network_interface.h"
 
 #ifndef UBUS_UTILS_H

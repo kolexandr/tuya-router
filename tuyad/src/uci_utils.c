@@ -18,7 +18,6 @@ struct credentials_tuya *configure_credentials(struct uci_context *ctx){
         return NULL;
     }
 
-    struct uci_ptr ptr;
     struct uci_package *config;
     struct uci_section *section;
 
@@ -48,6 +47,11 @@ struct credentials_tuya *configure_credentials(struct uci_context *ctx){
 
     if (ProductID == NULL || DeviceID == NULL || DeviceSecret == NULL){
         log_error_m("Failed to lookup options");
+        return NULL;
+    }
+
+    if (ProductID->v.string[0] == '\0' || DeviceID->v.string[0] == '\0' || DeviceSecret->v.string[0] == '\0'){
+        log_error_m("Configuration variables are empty");
         return NULL;
     }
 

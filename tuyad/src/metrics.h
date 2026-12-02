@@ -1,12 +1,19 @@
 #include <libubus.h> 
 
-#include "system_time.h"
 #include "network_interface.h"
-#include "ram_memory.h"
 #include "cpu_usage.h"
 
 #ifndef METRICS_H
 #define METRICS_H
+
+struct system_time{
+    uint32_t time;
+};
+
+struct memory_info {
+    uint64_t total_ram;
+    uint64_t free_ram;
+};
 
 struct metrics {
     struct memory_info ram_memory;

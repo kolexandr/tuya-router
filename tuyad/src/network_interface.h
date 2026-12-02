@@ -9,7 +9,6 @@
 struct network_interface{
     char name[IFNAMSIZ];
     char ip[INET6_ADDRSTRLEN];
-    // char netmask[INET6_ADDRSTRLEN];
     uint32_t netmask;
     uint64_t received_data_amount;
     uint64_t transmitted_data_amount;
@@ -17,7 +16,7 @@ struct network_interface{
 };
 
 
-int get_network_interfaces(struct network_interface **n_interface);
+int remove_network_interface(struct network_interface **n_interface);
 
 void free_network_interface(struct network_interface *n_interface);
 

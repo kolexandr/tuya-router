@@ -4,8 +4,6 @@
 
 #include "metrics.h"
 #include "cpu_usage.h"
-#include "system_time.h"
-#include "ram_memory.h"
 #include "network_interface.h"
 #include "log_utils.h"
 #include "ubus_utils.h"
@@ -20,8 +18,6 @@ int collect_metrics(struct ubus_context *ctx, struct metrics *metrics){
         log_error_m("Null pointer metrics passed");
         return -1;
     }
-    
-   
 
     if (get_cpu_info(&metrics->cpu_usage) != 0){
         log_error_m("Failed to collect cpu times\n");
@@ -47,7 +43,6 @@ int collect_metrics(struct ubus_context *ctx, struct metrics *metrics){
 }
 
 
-// can delete it
 void free_metrics(struct metrics *metrics){
     if (metrics == NULL){
         return;
