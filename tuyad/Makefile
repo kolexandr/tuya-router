@@ -9,8 +9,8 @@ include $(INCLUDE_DIR)/package.mk
 TARGET_CFLAGS += -I$(STAGING_DIR)/usr/include/tuya
 
 define Package/tuyad
-	CATEGORY:=Daemon
-	TITLE:=tuyad
+	CATEGORY:=Network
+	TITLE:=Tuya Daemon
 	DEPENDS:=+libubus +libjson-c +libtuya-iot-core-sdk +libuci
 endef
 

@@ -14,12 +14,12 @@
 
 
 int main(){
-	tuya_mqtt_context_t *tuya_ctx; 
-	struct ubus_context *ubus_ctx;
-	struct uci_context *uci_ctx;
-	struct credentials_tuya *credentials;
+	tuya_mqtt_context_t *tuya_ctx = NULL; 
+	struct ubus_context *ubus_ctx = NULL;
+	struct uci_context *uci_ctx = NULL;
+	struct credentials_tuya *credentials = NULL;
 	struct metrics metrics = {0};
-	char *payload;
+	const char *payload;
 	int result = EXIT_SUCCESS;
 
 	configure_log();
@@ -68,7 +68,7 @@ int main(){
 	while(!is_interrupted()){
 		if (collect_metrics(ubus_ctx, &metrics) !=0 ){
 			log_error_m("Failed to collect metrics");
-			wait_tuya(tuya_ctx, 5);
+			wait_tuya(tuya_ctx, 15);
 			continue;
 		}
 		log_info_m("Metrics were collected successfully");
@@ -83,7 +83,7 @@ int main(){
 		}
 
 		free_metrics(&metrics);
-		wait_tuya(tuya_ctx, 5);
+		wait_tuya(tuya_ctx, 15);
 	}
 
 	log_info_m("Safe shutdown, releasing memory and services");

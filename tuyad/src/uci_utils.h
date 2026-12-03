@@ -4,7 +4,7 @@
 struct credentials_tuya {
     char ProductID[100];
     char DeviceID[100];
-    char *DeviceSecret[100];
+    char DeviceSecret[100];
 };
 
 

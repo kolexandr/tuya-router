@@ -29,27 +29,22 @@ enum {
 
 tuya_mqtt_context_t client_instance;
 
-static int action_save_text(tuyalink_message_t *msg){
-    char *text;
-    text = convert_tuya_json_to_text(msg->data_string);
+static int action_save_text(char *text){
     if (text == NULL){
         TY_LOGI("Failed to display action text");
-        return;
+        return 1;
     }
     FILE *file = fopen("/tmp/tuya_action.log", "a");
     if (file == NULL){
-        free(text);
-        return;
+        return 1;
     }
     if (write_to_file(file, text) != 0){
         fclose(file);
-        free(text);
         return 1;
     }
 
     TY_LOGI("The message was succesfully saved in /tmp/tuya_action.log");
     fclose(file);
-    free(text);
     printf("\r\n");
     return 0;
 }
@@ -86,7 +81,31 @@ static void tuya_syslog_callback_custom(log_Event *event){
     syslog(priority, "%s:%d: %s", event->file, event->line, message);
 }
 
-int logging_tuya(struct arguments *credentials_tuya){
+static int handle_action_tuya(const tuyalink_message_t *msg){
+    char *action_code = NULL;
+    char *text = NULL;
+    int response = 1;
+    if ((find_action_tuya(msg->data_string, &action_code, &text)) != 0){
+        log_error_m("Failed to indentify action code");
+        goto cleanup_action;
+    }
+
+    if (strcmp(action_code, "save_text") == 0){
+        if (action_save_text(text) != 0){
+            log_error_m("Failed to perform save_text action");
+            goto cleanup_action;
+        }
+        log_info_m("Successfully completed save_text tuya action");
+        response = 0;
+    }
+
+cleanup_action:
+    free(action_code);
+    free(text);
+    return response;
+}
+
+int logging_tuya(void){
     if (log_add_callback(tuya_syslog_callback_custom, NULL, LOG_DEBUG) != 0){
         return 1;
     }
@@ -129,25 +148,14 @@ static void on_messages(tuya_mqtt_context_t *context, void *user_data, const tuy
         return;
     }
 
-    char *action_code;
-
-    if ((action_code = find_action_tuya(msg->data_string)) == NULL){
-        log_error_m("Failed to indentify action code");
-        return;
+    if (handle_action_tuya(msg) != 0){
+        log_error_m("Failed to handle action Tuya");
+    } else {
+        log_info_m("Successfully handled action from Tuya");
     }
-
-    if (strcmp(action_code, "save_text") == 0){
-        if (action_save_text(msg) != 0){
-            log_error_m("Failed to perform save_text action");
-            goto cleanup_on_messages;
-        }
-    }
-
-cleanup_on_messages:
-    free(action_code);
 }
 
-int send_data_tuya(tuya_mqtt_context_t *client, char *payload, struct credentials_tuya *credentials){
+int send_data_tuya(tuya_mqtt_context_t *client, const char *payload, struct credentials_tuya *credentials){
     if (client == NULL || payload == NULL || credentials == NULL ){
         return -1;
     }
@@ -157,7 +165,7 @@ int send_data_tuya(tuya_mqtt_context_t *client, char *payload, struct credential
 
 
 tuya_mqtt_context_t *establish_connection(struct credentials_tuya *credentials){
-    if (logging_tuya(credentials) != 0){
+    if (logging_tuya() != 0){
         log_error_m("Failed to configure logging for Tuya SDK");
         return NULL;
     }

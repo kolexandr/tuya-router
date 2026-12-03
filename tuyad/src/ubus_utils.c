@@ -23,7 +23,7 @@ struct ubus_context *configure_ubus(){
 static void callback_uptime(struct ubus_request *req, int type, struct blob_attr *msg){
 	(void)type;
 	
-	if (!req || !msg){
+	if (!req || !msg || !req->priv){
 		log_error_m("Invalid arguments passed to uptime cb");
 		return;
 	}
@@ -32,7 +32,10 @@ static void callback_uptime(struct ubus_request *req, int type, struct blob_attr
 
 	struct system_time *system_time = req->priv;
 
-	blobmsg_parse(time_response_policy, UPTIME_MAX, tb, blob_data(msg), blob_len(msg));
+	if (blobmsg_parse(time_response_policy, UPTIME_MAX, tb, blob_data(msg), blob_len(msg)) != 0){
+		log_error_m("Failed to parse uptime from msg");
+		return;
+	}
 
 	if(tb[UPTIME]){
 		log_info_m("Received uptime");
@@ -45,7 +48,7 @@ static void callback_uptime(struct ubus_request *req, int type, struct blob_attr
 static void callback_memory(struct ubus_request *req, int type, struct blob_attr *msg){
 	(void)type;
 	
-	if (!req || !msg){
+	if (!req || !msg || !req->priv){
 		log_error_m("Invalid arguments passed to memory cb");
 		return;
 	}
@@ -67,7 +70,7 @@ static void callback_memory(struct ubus_request *req, int type, struct blob_attr
 
 	struct blob_attr *specific_memory_tb[MEMORY_MAX] = {0};
 
-	if (blobmsg_parse(memory_response_policy, MEMORY_MAX, specific_memory_tb, blobmsg_data(general_memory_tb[GENERAL_MEMORY]), blobmsg_data_len(general_memory_tb[GENERAL_MEMORY]))){
+	if (blobmsg_parse(memory_response_policy, MEMORY_MAX, specific_memory_tb, blobmsg_data(general_memory_tb[GENERAL_MEMORY]), blobmsg_data_len(general_memory_tb[GENERAL_MEMORY])) != 0){
 		log_error_m("Failed to parse memory from general memory");
 		return;
 	}
@@ -116,7 +119,7 @@ static void callback_network_device(struct ubus_request *req, int type, struct b
 		struct blob_attr *interfaces_statistics[STATISTICS_MAX] = {0};
 		if (blobmsg_parse(statistics_response_policy, STATISTICS_MAX, interfaces_statistics, blobmsg_data(device), blobmsg_data_len(device)) != 0){
 			log_error_m("Failed to parse statistics from device");
-			return;
+			continue;
 		}
 		
 		if (!interfaces_statistics[STATISTICS]){
@@ -126,7 +129,7 @@ static void callback_network_device(struct ubus_request *req, int type, struct b
 		
 		if (blobmsg_parse(bytes_response_policy, BYTES_MAX, interfaces_bytes, blobmsg_data(interfaces_statistics[STATISTICS]), blobmsg_data_len(interfaces_statistics[STATISTICS])) != 0){
 			log_error_m("Failed to parse interface bytes from interfaces statistics");
-			return;
+			continue;
 		}
 	
 		if (!interfaces_bytes[RX_BYTES] || !interfaces_bytes[TX_BYTES]){
@@ -200,7 +203,7 @@ static void callback_network_address(struct ubus_request *req, int type, struct 
 
 	for (struct network_interface *next_interface = *network_interface; next_interface != NULL; next_interface = next_interface->next){
 		struct blob_attr *device[DEVICE_INFO_MAX] = {0};
-		char *ip, *mask, *name, *ipv4;
+		char *name;
 		int rem;
 		blobmsg_for_each_attr(current, interface_tb[INTERFACE], rem){
 			if (blobmsg_parse(device_info_response_policy, DEVICE_INFO_MAX, device, blobmsg_data(current), blobmsg_data_len(current)) != 0){
@@ -311,23 +314,28 @@ int ubus_get_memory(struct ubus_context *ctx, struct memory_info *memory_info){
 }
 
 int ubus_get_network_interfaces(struct ubus_context *ctx, struct network_interface **network_interface){
-	if (network_interface == NULL || ctx == NULL || *network_interface != NULL){ // look
+	if (network_interface == NULL || ctx == NULL || *network_interface != NULL){ 
 		return -1;
 	}
 
 	if (ubus_get_one(ctx, "network.device", "status", callback_network_device, network_interface) != 0){
 		log_error_m("Failed to collect info of network interfaces");
-		return 1;
+		goto cleanup_interfaces;
 	}
 
 	if (*network_interface == NULL){
-		return 1;
-	} else {
-		return 0;
+		goto cleanup_interfaces;
 	}
 
 	if (ubus_get_one(ctx, "network.interface", "dump", callback_network_address, network_interface) != 0){
 		log_error_m("Failed to collect ip addresses and netmasks for interfaces");
-		return 1;
+		goto cleanup_interfaces;
 	}
+
+	return 0;
+
+cleanup_interfaces:
+	free_network_interface(*network_interface);
+	*network_interface = NULL;
+	return 1;
 }

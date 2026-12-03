@@ -18,8 +18,9 @@ include $(INCLUDE_DIR)/cmake.mk
 CMAKE_OPTIONS += -DCMAKE_POSITION_INDEPENDENT_CODE=ON 
 
 define Package/libtuya-iot-core-sdk
-	CATEGORY:=SDK for tuya MQTT layer
-	TITLE:=tuya-iot-core-sdk
+	SECTION:=libs
+	CATEGORY:=Libraries
+	TITLE:=Tuya iot core sdk
 endef
 
 define Package/libtuya-iot-core-sdk/description

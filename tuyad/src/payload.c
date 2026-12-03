@@ -8,18 +8,20 @@
 #include "log_utils.h"
 
 
-char *find_action_tuya(char *data){
+int find_action_tuya(char *data, char **action_code, char **text){
     if (data == NULL){
         log_error_m("NULL data was passed to find action tuya");
-        return NULL;
+        return 1;
     }
     
     json_object *json = json_tokener_parse(data);
-    json_object *action = NULL;
+    json_object *action_json = NULL;
+    json_object *params_json = NULL;
+    json_object *text_json = NULL;
 
-    if (json == NULL){
+    if (!json){
         log_error_m("The object is not json | Action tuya");
-        return NULL;
+        return 1;
     }
     
     if (!json_object_is_type(json, json_type_object)){
@@ -27,32 +29,45 @@ char *find_action_tuya(char *data){
         goto error_tuya_action;
     }
 
-    if (!json_object_object_get_ex(json, "actionCode", &action) || !json_object_is_type(action, json_type_string)){
-        log_error_m("Wrong type message or no actionCode");
+    if (!json_object_object_get_ex(json, "actionCode", &action_json) || !json_object_is_type(action_json, json_type_string)){
+        log_error_m("Wrong type message or no actionCode in Action tuya");
         goto error_tuya_action;
     }
 
-    char *action_string = json_object_get_string(action);
+    if (!json_object_object_get_ex(json, "inputParams", &params_json) || !json_object_is_type(params_json, json_type_object)){
+        log_error_m("Wrong type message or no inputParams in Action tuya");
+        goto error_tuya_action;
+    }
 
-    if (!action_string){
+    if (!json_object_object_get_ex(params_json, "text", &text_json) || !json_object_is_type(text_json, json_type_string)){
+        log_error_m("Wrong type message or no text in Action tuya");
+        goto error_tuya_action;
+    }
+
+    const char *action_string = json_object_get_string(action_json);
+    const char *text_string = json_object_get_string(text_json);
+
+    if (!action_string || !text_string){
         log_error_m("Failed to get string from actionCode");
         goto error_tuya_action;
     }
 
-    char *response;
-    response = strdup(action_string);
+    *action_code = strdup(action_string);
+    *text = strdup(text_string);
 
-    if (response == NULL){
+    if (!*action_code || !*text){
         log_error_m("Failed to strdup an action string");
+        free(*action_code);
+        free(*text);
         goto error_tuya_action;
     }
     
     json_object_put(json);
-    return response;
+    return 0;
 
 error_tuya_action:
     json_object_put(json);
-    return NULL;
+    return 1;
 }
 
 
@@ -68,46 +83,7 @@ int write_to_file(FILE *file, char *text){
     return 0;
 }
 
-char *convert_tuya_json_to_text(char *data){
-    json_object *json = json_object_new_string(data);
-    
-    if (json == json_type_null){
-        log_error_m("The object is not json | Convert json to text");
-        return NULL;
-    }
-
-    json_object *params = json_object_object_get(json, "inputParams");
-    json_object *text = json_object_object_get(params, "text");
-
-    if (params == NULL || text == NULL){
-        log_error_m("Failed to find params or text in tuya's message");
-        goto error_convert_tuya;
-    }
-
-    char *text_string;
-    text_string = json_object_get_string(text);
-
-    if (text_string == NULL){
-        log_error_m("Failed to parse string from json");
-        goto error_convert_tuya;
-    }
-
-    char *response = strdup(text_string);
-    if (!response){
-        log_error_m("Failed to strdup tuya json to string");
-        goto error_convert_tuya;
-    }
-
-    json_object_put(json);
-
-    return response;
-
-error_convert_tuya:
-    json_object_put(json);
-    return NULL;
-}
-
-char *metrics_to_payload(struct metrics *metrics){
+const char *metrics_to_payload(struct metrics *metrics){
     if (metrics == NULL){
         log_error_m("Invalid input received for parameter 'metrics'\n");
         return NULL;
@@ -166,8 +142,8 @@ char *metrics_to_payload(struct metrics *metrics){
         log_error_m("Failed to add network interfaces to root json");
     }
 
-    char *payload = json_object_to_json_string(root);
-    char *response = strdup(payload);
+    const char *payload = json_object_to_json_string(root);
+    const char *response = strdup(payload);
     json_object_put(root);
 
     return response;
