@@ -7,53 +7,46 @@
 #include "metrics.h"
 #include "log_utils.h"
 
-// static char *get_string_from_json(json_object *text){
-//     char *text_string, *response;
-//     if (json_object_get_type(text) == json_type_null){
-//         log_error_m("Failed to get json type");
-//         return NULL;
-//     } 
-//     text_string = json_object_get_string(text);
-//     if (text_string != NULL){
-//         size_t size = strlen(text_string) + 1; 
-//         if ((response = malloc(size)) != NULL){
-//             memcpy(response, text_string, size);
-//             return response;
-//         }
-//     }
-//     return NULL;
-// }
 
 char *find_action_tuya(char *data){
-    json_object *json = json_object_new_string(data);
-    // json_new
+    if (data == NULL){
+        log_error_m("NULL data was passed to find action tuya");
+        return NULL;
+    }
+    
+    json_object *json = json_tokener_parse(data);
+    json_object *action = NULL;
 
     if (json == NULL){
         log_error_m("The object is not json | Action tuya");
         return NULL;
     }
     
-    json_object *action = json_object_object_get(json, "actionCode");
-
-    if (action == NULL){
-        log_error_m("Failed to get actionCode from tuya's message");
+    if (!json_object_is_type(json, json_type_object)){
+        log_error_m("Invalid Tuya message type");
         goto error_tuya_action;
     }
 
-    char *action_string;
-    
-    action_string = json_object_get_string(action);
-
-    if (action_string == NULL){
-        log_error_m("Failed to parse string from json");
+    if (!json_object_object_get_ex(json, "actionCode", &action) || !json_object_is_type(action, json_type_string)){
+        log_error_m("Wrong type message or no actionCode");
         goto error_tuya_action;
     }
-    // before returning, cat to another string and free object, because it will free char * as well
 
-    // char *response = strdup(action_string);
+    char *action_string = json_object_get_string(action);
+
+    if (!action_string){
+        log_error_m("Failed to get string from actionCode");
+        goto error_tuya_action;
+    }
+
     char *response;
-    snprintf(response, 100, "%s", action_string);
-    // json_object_Delete(json);
+    response = strdup(action_string);
+
+    if (response == NULL){
+        log_error_m("Failed to strdup an action string");
+        goto error_tuya_action;
+    }
+    
     json_object_put(json);
     return response;
 
@@ -62,11 +55,6 @@ error_tuya_action:
     return NULL;
 }
 
-void free_action_tuya(char *data){
-    if (data != NULL){
-        free(data);
-    }
-}
 
 int write_to_file(FILE *file, char *text){
     if (file == NULL || text == NULL){
@@ -105,6 +93,11 @@ char *convert_tuya_json_to_text(char *data){
     }
 
     char *response = strdup(text_string);
+    if (!response){
+        log_error_m("Failed to strdup tuya json to string");
+        goto error_convert_tuya;
+    }
+
     json_object_put(json);
 
     return response;
@@ -112,13 +105,6 @@ char *convert_tuya_json_to_text(char *data){
 error_convert_tuya:
     json_object_put(json);
     return NULL;
-}
-
-void free_tuya_response_json(char *response){
-    if (response != NULL){
-        log_debug_m("Tuya response json was freed");
-        free(response);
-    }
 }
 
 char *metrics_to_payload(struct metrics *metrics){
@@ -157,7 +143,6 @@ char *metrics_to_payload(struct metrics *metrics){
             goto error;
         }
 
-        // ip might be null and any other too
         json_object *name = json_object_new_string(current->name);
         json_object *ip = json_object_new_string(current->ip);
         json_object *netmask = json_object_new_int(current->netmask);
@@ -174,12 +159,7 @@ char *metrics_to_payload(struct metrics *metrics){
             log_error_m("Failed to add json object to interface");
             goto error;
         }
-
-        // char *string_json = json_object_PrintUnformatted(interface);
-        // if (string_json == NULL){
-        //     goto error;
-        // }
-
+        
         json_object_array_add(network_interfaces, interface);
     }
     if (json_object_object_add(root, "network_interfaces", network_interfaces) != 0 ){
@@ -189,7 +169,7 @@ char *metrics_to_payload(struct metrics *metrics){
     char *payload = json_object_to_json_string(root);
     char *response = strdup(payload);
     json_object_put(root);
-    // puts(response);
+
     return response;
 
 error:

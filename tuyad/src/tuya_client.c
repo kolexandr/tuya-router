@@ -38,18 +38,18 @@ static int action_save_text(tuyalink_message_t *msg){
     }
     FILE *file = fopen("/tmp/tuya_action.log", "a");
     if (file == NULL){
-        free_tuya_response_json(text);
+        free(text);
         return;
     }
     if (write_to_file(file, text) != 0){
         fclose(file);
-        free_tuya_response_json(text);
+        free(text);
         return 1;
     }
 
     TY_LOGI("The message was succesfully saved in /tmp/tuya_action.log");
     fclose(file);
-    free_tuya_response_json(text);
+    free(text);
     printf("\r\n");
     return 0;
 }
@@ -87,12 +87,6 @@ static void tuya_syslog_callback_custom(log_Event *event){
 }
 
 int logging_tuya(struct arguments *credentials_tuya){
-    // if (credentials_tuya->daemon != 1){
-    //     log_set_quiet(false);
-    //     log_set_level(SDK_DEBUG);
-    //  return 0;
-    
-
     if (log_add_callback(tuya_syslog_callback_custom, NULL, LOG_DEBUG) != 0){
         return 1;
     }
@@ -150,7 +144,7 @@ static void on_messages(tuya_mqtt_context_t *context, void *user_data, const tuy
     }
 
 cleanup_on_messages:
-    free_action_tuya(action_code);
+    free(action_code);
 }
 
 int send_data_tuya(tuya_mqtt_context_t *client, char *payload, struct credentials_tuya *credentials){

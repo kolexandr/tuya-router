@@ -74,15 +74,15 @@ int main(){
 		log_info_m("Metrics were collected successfully");
 
 		payload = metrics_to_payload(&metrics);
-		if (payload == NULL){
+		if (payload){
+			log_debug_m("Payload was generated successfully");
+			send_data_tuya(tuya_ctx, payload, credentials);
+			free_payload(payload);
+		} else {
 			log_error_m("Failed to generate payload");
-			wait_tuya(tuya_ctx, 5);
 		}
 
-		send_data_tuya(tuya_ctx, payload, credentials);
-		
 		free_metrics(&metrics);
-		free_payload(payload);
 		wait_tuya(tuya_ctx, 5);
 	}
 
