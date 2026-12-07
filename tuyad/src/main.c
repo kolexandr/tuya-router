@@ -21,6 +21,13 @@ int main(){
 	struct metrics metrics = {0};
 	const char *payload;
 	int result = EXIT_SUCCESS;
+	
+	if (configure_signals() != 0){
+		log_critical_m("Failed to configure signals");
+		result = EXIT_FAILURE;
+		goto cleanup;
+	}
+	log_debug_m("Signals were configured");
 
 	configure_log();
 	log_debug_m("Logging was configured");
@@ -57,13 +64,6 @@ int main(){
 		goto cleanup;
 	}
 	log_info_m("Connection with Tuya was established");
-	
-	if (configure_signals() != 0){
-		log_critical_m("Failed to configure signals");
-		result = EXIT_FAILURE;
-		goto cleanup;
-	}
-	log_debug_m("Signals were configured");
 
 	while(!is_interrupted()){
 		if (collect_metrics(ubus_ctx, &metrics) !=0 ){

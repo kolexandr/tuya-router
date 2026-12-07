@@ -49,24 +49,6 @@ Body example:
 }
 ```
 
-### Program actions
-
-```
-GET (router_ip)/api/tuyad_f/status - check status of the program (running or not)
-```
-
-```
-POST (router_ip)/api/tuyad_f/actions/start (start the program)
-
-Without body
-```
-
-```
-POST (router_ip)/api/tuyad_f/actions/stop (stop the program)
-
-Without body
-```
-
 ## Additional
 
 -Check for min string of credentials is 5 and max is 100. 
