@@ -29,24 +29,16 @@ enum {
 
 tuya_mqtt_context_t client_instance;
 
-static int action_save_text(char *text){
-    if (text == NULL){
-        TY_LOGI("Failed to display action text");
-        return 1;
-    }
-    FILE *file = fopen("/tmp/tuya_action.log", "a");
-    if (file == NULL){
-        return 1;
-    }
-    if (write_to_file(file, text) != 0){
-        fclose(file);
-        return 1;
-    }
+static int action_led_on(char *text){
+    // call ubus method through ubus_utils.c   
+}
 
-    TY_LOGI("The message was succesfully saved in /tmp/tuya_action.log");
-    fclose(file);
-    printf("\r\n");
-    return 0;
+static int action_led_off(char *text){
+    
+}
+
+static int action_led_on(char *text){
+    
 }
 
 static void tuya_syslog_callback_custom(log_Event *event){
@@ -85,19 +77,24 @@ static int handle_action_tuya(const tuyalink_message_t *msg){
     char *action_code = NULL;
     char *text = NULL;
     int response = 1;
-    if ((find_action_tuya(msg->data_string, &action_code, &text)) != 0){
-        log_error_m("Failed to indentify action code");
-        goto cleanup_action;
-    }
 
-    if (strcmp(action_code, "save_text") == 0){
-        if (action_save_text(text) != 0){
-            log_error_m("Failed to perform save_text action");
-            goto cleanup_action;
-        }
-        log_info_m("Successfully completed save_text tuya action");
-        response = 0;
-    }
+    // NEXT find_action_code (PAYLOAD) compare of the name (HERE) and do corresponding action (UBUS_UTILS)
+
+    // if ((find_action_tuya(msg->data_string, &action_code, &text)) != 0){
+    //     log_error_m("Failed to indentify action code");
+    //     goto cleanup_action;
+    // }
+
+    // see if action code is 
+
+    // if (strcmp(action_code, "save_text") == 0){
+    //     if (action_save_text(text) != 0){
+    //         log_error_m("Failed to perform save_text action");
+    //         goto cleanup_action;
+    //     }
+    //     log_info_m("Successfully completed save_text tuya action");
+    //     response = 0;
+    // }
 
 cleanup_action:
     free(action_code);
@@ -153,7 +150,7 @@ static void on_messages(tuya_mqtt_context_t *context, void *user_data, const tuy
     } else {
         log_info_m("Successfully handled action from Tuya");
     }
-}
+} 
 
 int send_data_tuya(tuya_mqtt_context_t *client, const char *payload, struct credentials_tuya *credentials){
     if (client == NULL || payload == NULL || credentials == NULL ){

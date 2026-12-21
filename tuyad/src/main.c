@@ -8,8 +8,6 @@
 #include "log_utils.h"
 #include "ubus_utils.h"
 #include "uci_utils.h"
-#include "metrics.h"
-#include "payload.h"
 #include "tuya_client.h"
 
 
@@ -18,8 +16,6 @@ int main(){
 	struct ubus_context *ubus_ctx = NULL;
 	struct uci_context *uci_ctx = NULL;
 	struct credentials_tuya *credentials = NULL;
-	struct metrics metrics = {0};
-	const char *payload;
 	int result = EXIT_SUCCESS;
 	
 	if (configure_signals() != 0){
@@ -66,23 +62,8 @@ int main(){
 	log_info_m("Connection with Tuya was established");
 
 	while(!is_interrupted()){
-		if (collect_metrics(ubus_ctx, &metrics) !=0 ){
-			log_error_m("Failed to collect metrics");
-			wait_tuya(tuya_ctx, 15);
-			continue;
-		}
-		log_info_m("Metrics were collected successfully");
+		// just expose wait for tuya action message
 
-		payload = metrics_to_payload(&metrics);
-		if (payload){
-			log_debug_m("Payload was generated successfully");
-			send_data_tuya(tuya_ctx, payload, credentials);
-			free_payload(payload);
-		} else {
-			log_error_m("Failed to generate payload");
-		}
-
-		free_metrics(&metrics);
 		wait_tuya(tuya_ctx, 15);
 	}
 
@@ -94,10 +75,6 @@ cleanup:
 		disconnect_tuya(tuya_ctx);
 	}
 	
-	if (credentials){
-		free(credentials);
-	}
-
 	if (ubus_ctx){
 		ubus_free(ubus_ctx);
 	}
