@@ -15,7 +15,9 @@ struct sensor_info{
     char sensor[10];
 };
 
-int find_action_tuya(char *data, char **action_code, char **text);
+int convert_tuya_led(const char *data, char **port, uint32_t *pin);
+
+int find_action_tuya(char *data, char **action_code);
 
 int write_to_file(FILE *file, char *text);
 

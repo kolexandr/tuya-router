@@ -17,10 +17,11 @@ static const struct blobmsg_policy esp_policy[__ESP_ACTION_MAX] = {
 
 struct esp_response{
 	uint32_t rc;
-	char msg[20];
+	char *msg;
 };
 
 struct ubus_context *configure_ubus();
 
+int esp_led_action(struct ubus_context *ctx, const char *port, uint32_t pin, const char *action, struct esp_response *response);
 
 #endif
