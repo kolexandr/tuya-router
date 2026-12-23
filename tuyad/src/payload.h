@@ -3,25 +3,32 @@
 
 #include <stdio.h>
 
+#include "ubus_utils.h"
+
 struct led_info{
-    char port[20];
+    char *port;
     uint32_t pin;
 };
 
 struct sensor_info{
-    char port[20];
+    char *port;
     uint32_t pin;
-    char model[10];
-    char sensor[10];
+    char *model;
+    char *sensor;
 };
 
-int convert_tuya_led(const char *data, char **port, uint32_t *pin);
+// dev
+struct esp_response;
+
+int convert_tuya_led(const char *data, struct led_info *led_info);
+
+int convert_tuya_sensor(const char *data, struct sensor_info *sensor_info);
 
 int find_action_tuya(char *data, char **action_code);
 
 int write_to_file(FILE *file, char *text);
 
-
+char *esp_response_to_json(struct esp_response *response);
 
 
 #endif

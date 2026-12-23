@@ -1,8 +1,15 @@
+#ifndef UBUS_UTILS_H
+#define UBUS_UTILS_H
+
 #include <libubus.h>
 #include <libubox/blobmsg.h>
 
-#ifndef UBUS_UTILS_H
-#define UBUS_UTILS_H
+#include "payload.h"
+
+struct esp_response{
+	uint32_t rc;
+	char *msg;
+};
 
 enum {
 	ESP_ACTION_RC,
@@ -15,13 +22,10 @@ static const struct blobmsg_policy esp_policy[__ESP_ACTION_MAX] = {
 	[ESP_ACTION_MESSAGE] = {.name = "msg", .type = BLOBMSG_TYPE_STRING}
 };
 
-struct esp_response{
-	uint32_t rc;
-	char *msg;
-};
-
 struct ubus_context *configure_ubus();
 
-int esp_led_action(struct ubus_context *ctx, const char *port, uint32_t pin, const char *action, struct esp_response *response);
+int esp_led_action(struct ubus_context *ctx, struct led_info *led_info, const char *action, struct esp_response *response);
+
+int esp_sensor_action(struct ubus_context *ctx, struct sensor_info *sensor_info, const char *action, struct esp_response *response);
 
 #endif
