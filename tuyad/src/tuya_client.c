@@ -17,10 +17,7 @@
 
 #include <syslog.h>
 
-
-// remove it
-char *DeviceID = "hide";
-char *DeviceSecret = "hide";
+#include "uci_utils.h"
 
 enum {
     SDK_TRACE = LOG_TRACE,
@@ -35,7 +32,8 @@ enum {
 #undef LOG_INFO
 
 tuya_mqtt_context_t client_instance;
-struct ubus_context *ubus_ctx = NULL; 
+struct ubus_context *ubus_ctx = NULL;
+struct credentials_tuya *tuya_credentials = NULL;
 
 void wait_tuya(tuya_mqtt_context_t *client, unsigned int seconds){
     struct timespec start, now;
@@ -56,12 +54,12 @@ void wait_tuya(tuya_mqtt_context_t *client, unsigned int seconds){
     }
 }
 
-int handle_send_tuya(struct tuya_mqtt_context *ctx, const char *response){
-    if (!ctx || !response){
+int handle_send_tuya(struct tuya_mqtt_context *ctx, const char *response, struct credentials_tuya *credentials){
+    if (!ctx || !response || !credentials){
         return 1;
     }
 
-    return tuyalink_thing_property_report(ctx, DeviceID, response);
+    return tuyalink_thing_property_report(ctx, credentials->DeviceID, response);
 }
 
 static void tuya_syslog_callback_custom(log_Event *event){
@@ -121,7 +119,7 @@ static int handle_action_execute_tuya(tuya_mqtt_context_t *ctx, const tuyalink_m
 
 
     if (strcmp(action_code, "on") == 0){
-        if (action_esp_led(ctx, ubus_ctx, msg->data_string, "on") != 0){
+        if (action_esp_led(ctx, ubus_ctx, tuya_credentials, msg->data_string, "on") != 0){
             log_error_m("Failed to make action led on");
             goto cleanup_action;
         }
@@ -129,7 +127,7 @@ static int handle_action_execute_tuya(tuya_mqtt_context_t *ctx, const tuyalink_m
         response = 0;
         goto cleanup_action;
     } else if (strcmp(action_code, "off") == 0){
-        if (action_esp_led(ctx, ubus_ctx, msg->data_string, "off") !=0){
+        if (action_esp_led(ctx, ubus_ctx, tuya_credentials, msg->data_string, "off") !=0){
             log_error_m("Failed to make action led off");
             goto cleanup_action;
         }
@@ -137,7 +135,7 @@ static int handle_action_execute_tuya(tuya_mqtt_context_t *ctx, const tuyalink_m
         response = 0;
         goto cleanup_action;
     } else if (strcmp(action_code, "get") == 0){
-        if (action_esp_sensor(ctx, ubus_ctx, msg->data_string, "get") !=0){
+        if (action_esp_sensor(ctx, ubus_ctx, tuya_credentials, msg->data_string, "get") !=0){
             log_error_m("Failed to make action sensor get");
             goto cleanup_action;
         }
@@ -162,7 +160,6 @@ static void on_disconnect(){
 static void on_messages(tuya_mqtt_context_t *context, void *user_data, const tuyalink_message_t *msg){
     (void) context;
     (void) user_data;
-    
     if (msg == NULL){
         return;
     }
@@ -181,21 +178,24 @@ static void on_messages(tuya_mqtt_context_t *context, void *user_data, const tuy
 } 
 
 
-// tuya_mqtt_context_t *establish_connection(struct credentials_tuya *credentials, struct ubus_context *ctx){
-
-
-tuya_mqtt_context_t *establish_connection(struct ubus_context *ubus_context){
+tuya_mqtt_context_t *establish_connection(struct credentials_tuya *credentials, struct ubus_context *ubus_context){
     if (logging_tuya() != 0){
         log_error_m("Failed to configure logging for Tuya SDK");
         return NULL;
     }
 
     if (!ubus_context){
-        log_error_m("NULL UBUS context was passed to establist connection");
+        log_error_m("NULL UBUS context was passed to establish connection");
+        return NULL;
+    }
+
+    if (!credentials){
+        log_error_m("NULL credentials were passed to establish connection");
         return NULL;
     }
 
     ubus_ctx = ubus_context;
+    tuya_credentials = credentials;
 
     int ret = OPRT_OK;
     tuya_mqtt_context_t *client = &client_instance;
@@ -205,12 +205,8 @@ tuya_mqtt_context_t *establish_connection(struct ubus_context *ubus_context){
         .port = 8883,
         .cacert = tuya_cacert_pem,
         .cacert_len = sizeof(tuya_cacert_pem),
-        // dev remove
-        .device_id = DeviceID,
-        .device_secret = DeviceSecret,
-        // change to credentials
-        // .device_id = credentials->DeviceID,
-        // .device_secret = credentials->DeviceSecret,
+        .device_id = credentials->DeviceID,
+        .device_secret = credentials->DeviceSecret,
         .keepalive = 100,
         .timeout_ms = 2000,
         .on_connected = on_connect,

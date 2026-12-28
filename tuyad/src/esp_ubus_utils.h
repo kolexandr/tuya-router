@@ -3,6 +3,7 @@
 
 #include <libubus.h>
 #include <libubox/blobmsg.h>
+#include "payload.h"
 
 #include "payload.h"
 

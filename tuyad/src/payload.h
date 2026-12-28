@@ -17,7 +17,6 @@ struct sensor_info{
     char *sensor;
 };
 
-// dev
 struct esp_response;
 
 int convert_tuya_led(const char *data, struct led_info *led_info);

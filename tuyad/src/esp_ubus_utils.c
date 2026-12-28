@@ -1,7 +1,6 @@
 #include <stdio.h>
 #include <libubus.h>
 #include <libubox/blobmsg.h>
-#include <libubox/blobmsg_json.h>
 
 #include "esp_ubus_utils.h"
 #include "log_utils.h"
@@ -76,7 +75,7 @@ static int parse_sensor_blob_to_response(struct blob_attr *msg, struct esp_respo
     }
 
     struct blob_attr *data_tb[__SENSOR_DATA_MAX] = {0};
-    blobmsg_parse(sensor_data_policy, __ESP_SENSOR_ACTION_MAX, data_tb, blobmsg_data(tb[ESP_SENSOR_ACTION_DATA]), blobmsg_len(tb[ESP_SENSOR_ACTION_DATA]));
+    blobmsg_parse(sensor_data_policy, __SENSOR_DATA_MAX, data_tb, blobmsg_data(tb[ESP_SENSOR_ACTION_DATA]), blobmsg_len(tb[ESP_SENSOR_ACTION_DATA]));
     
     if (!data_tb[SENSOR_DATA_HUMIDITY] || !data_tb[SENSOR_DATA_TEMPERATURE]){
         response->type = RESPONSE_TYPE_NO_DATA;
@@ -87,7 +86,6 @@ static int parse_sensor_blob_to_response(struct blob_attr *msg, struct esp_respo
     uint32_t humidity;
     double temperature;
 
-    // check number
     humidity = blobmsg_get_u32(data_tb[SENSOR_DATA_HUMIDITY]);
     temperature = blobmsg_get_double(data_tb[SENSOR_DATA_TEMPERATURE]);
 
@@ -97,7 +95,6 @@ static int parse_sensor_blob_to_response(struct blob_attr *msg, struct esp_respo
     return 0;
 }
 
-// return exact response from esp
 static void esp_action_cb(struct ubus_request *req, int type, struct blob_attr *msg){
     if (!req->priv){
         rc = -1;
@@ -134,8 +131,6 @@ static void esp_action_cb(struct ubus_request *req, int type, struct blob_attr *
     }
 }
 
-// make general action 
-// differentiate buffer content
 int esp_led_action(struct ubus_context *ctx, struct led_info *led_info, const char *action, struct esp_response *response){
     if (!ctx || !led_info->port || !action || !response){
         log_error_m("NULL values are passed to esp_led_action");
@@ -156,14 +151,10 @@ int esp_led_action(struct ubus_context *ctx, struct led_info *led_info, const ch
 
     int ret = ubus_invoke(ctx, id, action, b.head, esp_action_cb, response, 3000);
     if (ret != 0) {
-        printf("Failed to invoke esp_device '%s' (port=%s, pin=%u): %s (%d)",
-                    action, led_info->port, led_info->pin, ubus_strerror(ret), ret);
         rc = 1;
         goto cleanup_led_action;
     }
-    // dev
-    printf("Response code: %u\n", response->rc);
-    printf("Message: %s\n", response->msg);
+
     log_info_m("Led action was performed successfully");
 
 cleanup_led_action:
@@ -190,20 +181,18 @@ int esp_sensor_action(struct ubus_context *ctx, struct sensor_info *sensor_info,
 
     int ret = ubus_invoke(ctx, id, action, b.head, esp_action_cb, response, 3000);
     if (ret != 0) {
-        printf("Failed to invoke esp_device '%s' (port=%s, pin=%u): %s (%d)",
-                    action, sensor_info->port, sensor_info->pin, ubus_strerror(ret), ret);
         rc = 1;
         goto cleanup_sensor_action;
     }
     
-    // dev
-    printf("Response code: %u\n", response->rc);
-    printf("Message: %s\n", response->msg);
-    printf("Humidity: %d\n", response->data.sensor.humidity);
-    printf("Temperature: %f\n", response->data.sensor.temperature);
     log_info_m("Sensor action was performed successfully");
 
 cleanup_sensor_action:
     blob_buf_free(&b);
     return rc;
+}
+
+int esp_get_devices(struct ubus_context *ctx, struct sensor_info *sensor_info, const char *action, struct esp_response *response){
+    // TODO 
+    return 0;
 }
