@@ -167,7 +167,7 @@ int convert_tuya_sensor(const char *data, struct sensor_info *sensor_info){
 
     if (!json_object_is_type(json, json_type_object)){
         log_error_m("Json type is not object");
-        return 1;
+        goto error_convert_sensor;
     }
 
     json_object *params_json, *port_json, *pin_json, *model_json, *sensor_json;
@@ -192,7 +192,7 @@ int convert_tuya_sensor(const char *data, struct sensor_info *sensor_info){
     }
 
     if (!json_object_object_get_ex(params_json, "model", &model_json) || !json_object_is_type(model_json, json_type_string)){
-        log_error_m("Port is not json string");
+        log_error_m("Model is not json string");
         goto error_convert_sensor;
     }
 
@@ -210,7 +210,7 @@ int convert_tuya_sensor(const char *data, struct sensor_info *sensor_info){
         goto error_convert_sensor;
     }
 
-    const char *model_string = json_object_get_string(model_string);
+    const char *model_string = json_object_get_string(model_json);
 
     if (!model_string){
         log_error_m("Failed to get string model from json");
@@ -227,7 +227,8 @@ int convert_tuya_sensor(const char *data, struct sensor_info *sensor_info){
     sensor_info->sensor = strdup(sensor_string);
     sensor_info->model = strdup(model_string);
 
-    if (sensor_info->port){
+    // check each strdup
+    if (!sensor_info->port){
         log_error_m("Failed to strdup port");
         goto error_convert_sensor;
     }
@@ -238,6 +239,39 @@ int convert_tuya_sensor(const char *data, struct sensor_info *sensor_info){
 error_convert_sensor:
     json_object_put(json);
     return 1;
+}
+
+static int esp_response_add_sensor_data(struct json_object *root, struct esp_response *response){
+    if (!root || !response){
+        return -1;
+    }
+
+    struct json_object *data = json_object_new_object();
+    if (!data){
+        return 1;
+    }
+
+    struct json_object *humidity = json_object_new_int(response->data.sensor.humidity);
+    if (!humidity){
+        return 1;
+    }
+
+    struct json_object *temperature = json_object_new_double(response->data.sensor.temperature);
+    if (!temperature){
+        return 1;
+    }
+
+    if (json_object_object_add(data, "humidity", humidity)){
+        return 1;
+    }
+
+    if (json_object_object_add(data, "temperature", temperature)){
+        return 1;
+    }
+
+    if (json_object_object_add(root, "data", data)){
+        return 1;
+    }
 }
 
 char *esp_response_to_json(struct esp_response *response){
@@ -272,6 +306,15 @@ char *esp_response_to_json(struct esp_response *response){
     if (json_object_object_add(root, "msg", msg) != 0){
         log_error_m("Failed to add msg to root json");
         goto error_esp_response;
+    }
+
+    switch (response->type){
+        case RESPONSE_TYPE_SENSOR_DATA:
+            esp_response_add_sensor_data(root, response);
+            break;
+        case RESPONSE_TYPE_NO_DATA:
+        default:
+            break;
     }
 
     const char *payload = json_object_to_json_string(root);

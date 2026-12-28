@@ -30,5 +30,6 @@ int write_to_file(FILE *file, char *text);
 
 char *esp_response_to_json(struct esp_response *response);
 
+char *esp_response_sensor_to_json(struct esp_response *response);
 
 #endif

@@ -13,7 +13,7 @@ int main(){
 	tuya_mqtt_context_t *tuya_ctx = NULL; 
 	struct ubus_context *ubus_ctx = NULL;
 	// struct uci_context *uci_ctx = NULL;
-	struct credentials_tuya *credentials = NULL;
+	// struct credentials_tuya *credentials = NULL;
 	int result = EXIT_SUCCESS;
 	
 	if (configure_signals() != 0){

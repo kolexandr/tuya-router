@@ -18,8 +18,8 @@
 
 
 // remove it
-char *DeviceID = "hide";
-char *DeviceSecret = "hide";
+char *DeviceID = "262fc26e16c62ad133o6zk";
+char *DeviceSecret = "xZLvICp28VCANxME";
 
 enum {
     SDK_TRACE = LOG_TRACE,
@@ -72,6 +72,7 @@ static int action_esp_led(struct tuya_mqtt_context *ctx, const char *data, const
     int rc = 1;
     struct led_info led_info = {0};
     struct esp_response response = {0};
+    response.type = RESPONSE_TYPE_NO_DATA;
     if (convert_tuya_led(data, &led_info) != 0){
         log_error_m("Failed to convert tuya message for led");
         return rc;
@@ -111,7 +112,8 @@ static int action_esp_sensor(struct tuya_mqtt_context *ctx, const char *data, co
     int rc = 1;
     struct sensor_info sensor_info = {0};
     struct esp_response response = {0};
-    if (convert_tuya_led(data, &sensor_info) != 0){
+    response.type = RESPONSE_TYPE_SENSOR_DATA;
+    if (convert_tuya_sensor(data, &sensor_info) != 0){
         log_error_m("Failed to convert tuya message for led");
         return rc;
     }
@@ -120,7 +122,7 @@ static int action_esp_sensor(struct tuya_mqtt_context *ctx, const char *data, co
     printf("%s %d\n", sensor_info.port, sensor_info.pin);
 
     if (esp_sensor_action(ubus_ctx, &sensor_info, action, &response) != 0){
-        log_error_m("Failed to turn on led");
+        log_error_m("Failed to make sensor action");
         goto cleanup_esp_led;
     }
 
@@ -141,10 +143,6 @@ cleanup_esp_led:
     free(sensor_info.model);
     free(response.msg);
     return rc;
-}
-
-static int action_sensor_get(char *text){
-    return 0;
 }
 
 static void tuya_syslog_callback_custom(log_Event *event){
