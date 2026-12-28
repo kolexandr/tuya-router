@@ -3,11 +3,10 @@
 #include <libubox/blobmsg.h>
 #include <libubox/blobmsg_json.h>
 
-#include "ubus_utils.h"
+#include "esp_ubus_utils.h"
 #include "log_utils.h"
 #include "payload.h"
 
-// set for the whole operation
 static int rc = 0;
 
 struct ubus_context *configure_ubus(){
@@ -16,6 +15,22 @@ struct ubus_context *configure_ubus(){
         return NULL;
     }
 	return ctx;
+}
+
+static void esp_buffer_led_add(struct blob_buf *b, struct led_info *led_info){
+    blob_buf_init(b, 0);
+
+    blobmsg_add_string(b, "port", led_info->port);
+    blobmsg_add_u32(b, "pin", led_info->pin);
+}
+
+static void esp_buffer_sensor_add(struct blob_buf *b, struct sensor_info *sensor_info){
+    blob_buf_init(b, 0);
+
+    blobmsg_add_string(b, "port", sensor_info->port);
+    blobmsg_add_u32(b, "pin", sensor_info->pin);
+    blobmsg_add_string(b, "sensor", sensor_info->sensor);
+    blobmsg_add_string(b, "model", sensor_info->model);
 }
 
 static int parse_blob_to_response(struct blob_attr *msg, struct esp_response *response){
@@ -130,12 +145,8 @@ int esp_led_action(struct ubus_context *ctx, struct led_info *led_info, const ch
     rc = 0;
     uint32_t id;
     static struct blob_buf b = {0};
-    blob_buf_init(&b, 0);
+    esp_buffer_led_add(&b, led_info);
 
-    blobmsg_add_string(&b, "port", led_info->port);
-    blobmsg_add_u32(&b, "pin", led_info->pin);
-
-    // end split
 
     if (ubus_lookup_id(ctx, "esp_device", &id)){
         log_error_m("Failed to find esp_device ubus service");
@@ -168,20 +179,13 @@ int esp_sensor_action(struct ubus_context *ctx, struct sensor_info *sensor_info,
 
     rc = 0;
     uint32_t id;
-    // split this function
     static struct blob_buf b = {0};
-    blob_buf_init(&b, 0);
-
-    blobmsg_add_string(&b, "port", sensor_info->port);
-    blobmsg_add_u32(&b, "pin", sensor_info->pin);
-    blobmsg_add_string(&b, "sensor", sensor_info->sensor);
-    blobmsg_add_string(&b, "model", sensor_info->model);
-    // end split
+    esp_buffer_sensor_add(&b, sensor_info);
 
     if (ubus_lookup_id(ctx, "esp_device", &id)){
         log_error_m("Failed to find esp_device ubus service");
         rc = 1;
-        goto cleanup_led_action;
+        goto cleanup_sensor_action;
     }
 
     int ret = ubus_invoke(ctx, id, action, b.head, esp_action_cb, response, 3000);
@@ -189,7 +193,7 @@ int esp_sensor_action(struct ubus_context *ctx, struct sensor_info *sensor_info,
         printf("Failed to invoke esp_device '%s' (port=%s, pin=%u): %s (%d)",
                     action, sensor_info->port, sensor_info->pin, ubus_strerror(ret), ret);
         rc = 1;
-        goto cleanup_led_action;
+        goto cleanup_sensor_action;
     }
     
     // dev
@@ -199,7 +203,7 @@ int esp_sensor_action(struct ubus_context *ctx, struct sensor_info *sensor_info,
     printf("Temperature: %f\n", response->data.sensor.temperature);
     log_info_m("Sensor action was performed successfully");
 
-cleanup_led_action:
+cleanup_sensor_action:
     blob_buf_free(&b);
     return rc;
 }
